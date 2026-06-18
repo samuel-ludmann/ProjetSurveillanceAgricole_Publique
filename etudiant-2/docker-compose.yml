@@ -1,0 +1,112 @@
+# Version de Docker Compose à utiliser
+version: "3.9"
+
+# Définition des services (conteneurs) qui composent l'application
+services:
+  # Service applicatif (Node.js)
+  app:
+    # Construire l'image à partir du Dockerfile dans le répertoire actuel
+    build: ./backend
+    # Redémarrer automatiquement le conteneur sauf s'il a été arrêté manuellement
+    restart: unless-stopped
+    # Mapper les ports : port 3000 du conteneur → port 3000 de l'hôte
+    ports:
+      - "3000:3000"
+    # Variables d'environnement disponibles dans l'application
+    environment:
+      # Hôte de la base de données (nom du service Docker)
+      - DB_HOST=db
+      # Utilisateur MySQL/MariaDB
+      - DB_USER=root
+      # Mot de passe de la base de données
+      - DB_PASSWORD=motdepasse
+      # Nom de la base de données
+      - DB_NAME=projetagri
+      # URL du broker MQTT
+      - MQTT_URL=mqtts://eu1.cloud.thethings.network:8883
+    # Dépendances entre services : app dépend de db
+    depends_on:
+      db:
+        # Attendre que le service db soit en bonne santé avant de démarrer app
+        condition: service_healthy
+    # Volumes : partage de répertoires entre l'hôte et le conteneur
+    volumes:
+      # Monter le répertoire courant dans /backend du conteneur (code en direct)
+      - ./backend:/backend
+      # Volume anonyme pour les node_modules (isoler les dépendances)
+      - /app/node_modules
+
+
+      
+    networks:
+      - mosquitto_network
+
+  # Service base de données (MariaDB)
+  db:
+    # Utiliser l'image MariaDB version 11 depuis Docker Hub
+    image: mariadb:11
+    # Redémarrer automatiquement le conteneur s'il s'arrête
+    restart: always
+    # Variables d'environnement pour MariaDB
+    environment:
+      # Mot de passe root pour MariaDB
+      MARIADB_ROOT_PASSWORD: motdepasse
+      # Créer automatiquement la base de données au premier démarrage
+      MARIADB_DATABASE: projetagri
+    # Mapper les ports : port 3306 du conteneur → port 3306 de l'hôte
+    ports:
+      - "3306:3306"
+    # Volumes : persistance des données et initialisation
+    volumes:
+      # Montrer le script SQL d'initialisation dans le répertoire d'entrée
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      # Volume nommé pour persister les données MySQL dans /var/lib/mysql
+      - data-mariadb:/var/lib/mysql
+    # Configuration de la vérification de santé (healthcheck)
+    healthcheck:
+      # Exécuter une commande ping pour vérifier que MariaDB est opérationnel
+      test: ["CMD", "mariadb-admin", "ping", "-u", "root", "-pmotdepasse"]
+      # Vérifier la santé tous les 10 secondes
+      interval: 10s
+      # Timeout de 5 secondes pour la commande
+      timeout: 5s
+      # Nombre maximum de tentatives avant de considérer le service comme non sain
+      retries: 5
+    networks:
+      - mosquitto_network
+
+  # Service phpMyAdmin pour gérer la base de données
+  phpmyadmin:
+    # Utiliser l'image phpMyAdmin officielle
+    image: phpmyadmin:latest
+    # Redémarrer automatiquement le conteneur s'il s'arrête
+    restart: always
+    # Mapper les ports : port 80 du conteneur → port 8080 de l'hôte
+    ports:
+      - "8080:80"
+    # Variables d'environnement pour phpMyAdmin
+    environment:
+      # Hôte du serveur MySQL/MariaDB
+      PMA_HOST: db
+      # Utilisateur root
+      PMA_USER: root
+      # Mot de passe root
+      PMA_PASSWORD: motdepasse
+      # Port du serveur MySQL/MariaDB
+      PMA_PORT: 3306
+    # Dépendances : phpMyAdmin dépend de db
+    depends_on:
+      db:
+        condition: service_healthy
+    # Réseau : même réseau que la base de données
+    networks:
+      - mosquitto_network
+
+# Définition des volumes nommés utilisés par les services
+volumes:
+  # Volume nommé pour la persistance de la base de données MariaDB
+  data-mariadb:
+
+networks:
+  mosquitto_network:
+    external: true

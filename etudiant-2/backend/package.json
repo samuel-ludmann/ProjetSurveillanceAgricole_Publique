@@ -1,0 +1,23 @@
+{
+  "name": "projet-surveillance-agricole-backend",
+  "version": "1.0.0",
+  "description": "Backend du projet de fin de deuxième année de BTS CIEL sur la surveillance agricole",
+  "main": "./src/index.js",
+  "scripts": {
+    "start": "node ."
+  },
+  "author": "Samuel L.",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.13.6",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.4",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mariadb": "^3.4.5",
+    "mqtt": "^5.15.0",
+    "nodemailer": "^8.0.5",
+    "telegraf": "^4.16.3"
+  }
+}
