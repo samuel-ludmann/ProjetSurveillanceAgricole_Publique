@@ -9,11 +9,11 @@ MQTTService.connectClient(
 );
 
 // Client local
-MQTTService.connectClient(
-    "mqtt://mosquitto:1883", 
-    "admin", 
-    "admin",
-    `up`
-);
+// MQTTService.connectClient(
+//     "mqtt://mosquitto:1883", 
+//     "admin", 
+//     "admin",
+//     `up`
+// );
 
 module.exports = MQTTService
